@@ -1,0 +1,782 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronograma da Semana</title>
+<script>
+/* ============================================================
+   CONFIGURAÇÃO — LEIA ANTES DE SUBIR PRO SITE
+   ------------------------------------------------------------
+   • Cópia do SEU PC (administrador): deixe VAZIO ("").
+   • Cópia que você SOBE no site (GitHub/Hostinger): cole aqui a
+     URL do seu banco Firebase. Ex:
+       "https://cinejapa-default-rtdb.firebaseio.com"
+     Assim a página abre SEMPRE em modo público (só leitura),
+     sem botões de edição e sem precisar de link especial.
+   ============================================================ */
+window.PUBLICO_FIXO = "https://cinejapa-b0acb-default-rtdb.firebaseio.com";
+</script>
+<style>
+  :root{
+    --bg:#030712; --bg2:#070c18;
+    --card:rgba(255,255,255,.04); --border:rgba(255,255,255,.10);
+    --txt:#f3f4f6; --muted:rgba(255,255,255,.72); --faint:rgba(255,255,255,.4);
+    --purple:#a855f7; --purple-l:#c084fc; --purple-xl:#d8b4fe; --purple-bg:rgba(168,85,247,.16);
+    --green:#4ade80; --gold:#f5c451;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased}
+  body{margin:0;color:var(--txt);background:radial-gradient(1200px 700px at 50% -200px,#1a1033 0%,transparent 60%),var(--bg);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;padding:44px 18px 90px;min-height:100vh;}
+  .wrap{max-width:1180px;margin:0 auto}
+
+  header{text-align:center;margin-bottom:24px}
+  .kicker{font-size:12px;letter-spacing:3px;color:var(--purple-l);text-transform:uppercase;font-weight:700;outline:none;display:inline-block;cursor:text}
+  .kicker:focus{color:var(--purple-xl)}
+  h1{margin:8px 0 6px;font-size:clamp(30px,6vw,48px);font-weight:900;letter-spacing:-1px}
+  .sub{color:var(--muted);font-size:15px;margin:0}
+  .toolbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .tbtn{background:var(--card);border:1px solid var(--border);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:8px 14px;border-radius:10px;transition:.15s}
+  .tbtn:hover{color:var(--txt);border-color:var(--purple)}
+  .tbtn.active{color:#fff;background:var(--purple-bg);border-color:var(--purple)}
+  .tbtn:disabled{opacity:.35;cursor:default;border-color:var(--border)!important;color:var(--muted)!important;background:var(--card)!important}
+  .vods-btn{display:inline-flex;align-items:center;gap:9px;margin-top:18px;padding:13px 26px;border-radius:14px;background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 10px 34px rgba(168,85,247,.45);transition:.15s}
+  .vods-btn:hover{transform:translateY(-2px);box-shadow:0 14px 42px rgba(236,72,153,.55)}
+  .vods-btn .dot{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  /* tela de entrada do admin */
+  .gate{position:fixed;inset:0;background:rgba(3,7,18,.97);display:grid;place-items:center;z-index:50;padding:20px}
+  .gate .box{max-width:470px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px}
+  .gate h2{margin:0 0 6px;font-size:22px;font-weight:900}
+  .gate p{color:var(--muted);font-size:14px;margin:0 0 20px;line-height:1.5}
+  /* modo público (só leitura) */
+  body.publico .toolbar{display:none}
+  body.publico .acts{display:none}
+  body.publico .addday{display:none}
+  body.publico .item{cursor:default}
+  body.publico .kicker{cursor:default}
+  .pubbox{margin-top:20px;padding:16px;border:1px solid var(--purple);border-radius:12px;background:linear-gradient(180deg,rgba(168,85,247,.08),var(--bg2))}
+  .pubbox .lbl{margin-bottom:8px}
+  .synced{font-size:12.5px;font-weight:700;margin-top:10px}
+  .linkfield{display:flex;gap:6px;margin-top:8px}
+  .linkfield input{font-size:12px}
+
+  .weeknav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:22px 0 4px}
+  .wbtn{background:var(--card);border:1px solid var(--border);color:var(--txt);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:9px 16px;border-radius:10px;transition:.15s}
+  .wbtn:hover{border-color:var(--purple)}
+  .wbtn.active{background:var(--purple);border-color:var(--purple);color:#fff}
+  .range{font-size:12px;letter-spacing:2px;color:var(--faint);text-transform:uppercase;font-weight:700;padding:6px 14px;border:1px solid var(--border);border-radius:20px;margin-left:4px}
+
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin:14px auto 4px;max-width:900px;animation:drop .18s ease}
+  @keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+  .hidden{display:none}
+  .lbl{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;display:block}
+  .rowf{display:flex;gap:12px;flex-wrap:wrap}
+  input,select{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--txt);border-radius:10px;padding:11px 12px;font-size:14px;font-family:inherit}
+  input::placeholder{color:var(--faint)}
+  input:focus,select:focus{outline:none;border-color:var(--purple)}
+  .fld{display:flex;flex-direction:column;flex:1;min-width:120px}
+  .btn{background:var(--purple);color:#fff;border:none;border-radius:10px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;transition:.15s}
+  .btn:hover{background:var(--purple-l)}
+  .btn-ghost{background:var(--bg2);border:1px solid var(--border);color:var(--txt);border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer}
+  .btn-ghost:hover{border-color:var(--purple)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.6}
+  .hint a{color:var(--purple-l)}
+  .days{display:flex;gap:6px;flex-wrap:wrap}
+  .daychip{min-width:44px;height:38px;padding:0 8px;border-radius:9px;background:var(--bg2);border:1px solid var(--border);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none;transition:.12s}
+  .daychip.off{background:var(--purple-bg);color:var(--purple-xl);border-color:transparent}
+  .switch{display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer;user-select:none}
+  .switch input{width:auto;accent-color:var(--gold)}
+  .preview{display:flex;align-items:center;gap:10px;margin-top:14px}
+  .preview img{width:60px;height:90px;object-fit:cover;border-radius:6px;border:1px solid var(--border);background:var(--bg2)}
+
+  .week{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:22px}
+  .day{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px}
+  .day.today{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple),0 14px 50px rgba(168,85,247,.2);background:linear-gradient(180deg,rgba(168,85,247,.12),var(--card))}
+  .day.past{opacity:.82}
+  .day.dragover{outline:2px dashed var(--purple);outline-offset:4px;background:linear-gradient(180deg,rgba(168,85,247,.14),var(--card))}
+  .day-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .day-name{font-size:18px;font-weight:900;text-transform:capitalize}
+  .day.today .day-name{color:var(--purple-xl)}
+  .day-date{font-size:12px;color:var(--faint);white-space:nowrap}
+  .today-badge{font-size:10px;font-weight:800;color:#fff;background:var(--purple);padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:1px}
+  .slot-label{font-size:10px;letter-spacing:2px;color:var(--purple-l);font-weight:800;text-transform:uppercase;margin-bottom:7px}
+  .slot-label.s{color:#7dd3fc}
+  .stack{display:flex;flex-direction:column;gap:9px}
+
+  .item{display:flex;gap:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:10px;cursor:grab}
+  .item:active{cursor:grabbing}
+  .item.dragging{opacity:.4}
+  .item.watched{opacity:.5}
+  .item.boost{border-color:var(--gold);box-shadow:0 0 0 1px rgba(245,196,81,.35)}
+  .item .poster,.item .fb{width:86px;height:129px;border-radius:9px;flex:none;object-fit:cover;display:block}
+  .item .fb{display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,#2a1a44,#0b0f1a);color:var(--faint)}
+  .item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .item .t{font-size:15px;font-weight:800;line-height:1.22}
+  .item .m{font-size:12px;color:var(--muted)}
+  .item .m b{color:var(--txt);font-weight:700}
+  .badges{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:1px}
+  .tag-vst{color:var(--green);font-weight:800;font-size:11px}
+  .tag-boost{color:var(--gold);font-weight:800;font-size:11px}
+  .tag-temp{background:var(--purple-bg);color:var(--purple-xl);padding:1px 8px;border-radius:6px;font-size:11px;font-weight:700}
+  .acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+  .acts button{background:rgba(0,0,0,.3);border:1px solid var(--border);color:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:12px;cursor:pointer;line-height:1;transition:.12s}
+  .acts button:hover{border-color:var(--purple);background:var(--purple)}
+  .acts .adiantar{border-color:var(--gold);color:var(--gold);font-weight:800}
+  .acts .adiantar:hover{background:var(--gold);color:#141414}
+  .empty-slot{color:var(--faint);font-size:12.5px;padding:16px;border:1px dashed var(--border);border-radius:10px;text-align:center}
+  .rest{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:30px 12px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px}
+  .rest .z{font-size:34px}
+  .rest b{color:var(--txt);font-weight:800;font-size:15px}
+  .rest span{font-size:12.5px;color:var(--faint)}
+  .addday{background:none;border:1px dashed var(--border);color:var(--faint);border-radius:10px;padding:8px;font:inherit;font-size:12px;cursor:pointer;transition:.12s}
+  .addday:hover{border-color:var(--purple);color:var(--purple-l)}
+</style>
+
+</head><body><div class="gate hidden" id="gate">
+  <div class="box">
+    <h2>🔒 Área do administrador</h2>
+    <p>Entre com os dados do seu Firebase para carregar e editar o cronograma. Fica salvo neste dispositivo — você só faz isso uma vez por aparelho.</p>
+    <div class="fld"><span class="lbl">URL do banco</span><input id="gateUrl" placeholder="https://seu-projeto-default-rtdb.firebaseio.com"></div>
+    <div class="fld" style="margin-top:12px"><span class="lbl">Segredo do banco</span><input id="gateSecret" type="password" placeholder="cole o Database secret"></div>
+    <button class="btn" id="gateBtn" style="width:100%;margin-top:20px" onclick="entrar()">Entrar</button>
+    <div class="hint" style="text-align:center;margin-top:14px"><a href="#" onclick="usarOffline();return false">usar offline neste aparelho</a></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="kicker" id="streamName" contenteditable="true" spellcheck="false">CINEJAPA</div>
+    <h1>Cronograma da Semana</h1>
+    <p class="sub">A programação começa por <b style="color:var(--purple-l)">hoje</b> — arraste, adiante e organize à vontade.</p>
+    <div><a class="vods-btn" href="https://cinefy.gg/search?q=japaatoa&amp;f=for_you" target="_blank" rel="noopener"><span class="dot"></span>▶ Assistir os VODs</a></div>
+    <div class="toolbar">
+      <button class="tbtn" id="tabAdd" onclick="togglePanel('add')">＋ Adicionar</button>
+      <button class="tbtn active" id="tabCfg" onclick="togglePanel('cfg')">⚙ Ajustes</button>
+      <button class="tbtn" id="undoBtn" onclick="desfazer()" title="Desfazer última ação (Ctrl+Z)" disabled="">↶ Desfazer</button>
+      <button class="tbtn" id="capasBtn" onclick="buscarCapasTodas()" title="Buscar automaticamente as capas que faltam">🖼️ Buscar capas</button>
+      <button class="tbtn" onclick="exportar()">Backup</button>
+      <button class="tbtn" id="sairBtn" onclick="sair()" style="display: inline-block;">🔓 Sair</button>
+      <button class="tbtn" onclick="document.getElementById('imp').click()">Importar</button>
+      <input type="file" id="imp" accept="application/json" style="display:none" onchange="importar(event)">
+    </div>
+  </header>
+
+  <!-- Adicionar -->
+  <div class="panel hidden" id="panelAdd">
+    <span class="lbl" id="formTitle">Novo item</span>
+    <div class="rowf">
+      <div class="fld" style="max-width:120px"><span class="lbl">Tipo</span>
+        <select id="fType" onchange="tipoMudou()"><option value="filme">🎬 Filme</option><option value="serie">📺 Série</option></select></div>
+      <div class="fld" style="flex:2"><span class="lbl" id="lblTitle">Título do filme</span><input id="fTitle" placeholder="Ex: Kill Bill"></div>
+      <div class="fld" id="wrapSeason" style="display: none;"><span class="lbl">Temporada / Episódio</span><input id="fSeason" placeholder="Ex: 4ª Temp • EP 05"></div>
+    </div>
+    <div class="rowf" style="margin-top:12px;align-items:flex-end">
+      <div class="fld"><span class="lbl">Patrocínio</span><input id="fSponsor" placeholder="@fulano"></div>
+      <div class="fld" style="max-width:170px"><span class="lbl">Dia</span><input type="date" id="fDate"></div>
+      <div class="fld" style="flex:2"><span class="lbl">Capa</span>
+        <div style="display:flex;gap:6px">
+          <input id="fPoster" placeholder="link da imagem, ou clique em Buscar" oninput="previewCapa()">
+          <button class="btn-ghost" type="button" onclick="buscarCapa()" title="Buscar capa">🔍</button>
+        </div></div>
+    </div>
+    <div class="rowf" style="margin-top:12px;align-items:center">
+      <label class="switch" id="wrapBoost" style="display: flex;"><input type="checkbox" id="fBoost">⚡ Já adiantado (joga pra hoje)</label>
+      <label class="switch" id="wrapAllEps" style="display: none;"><input type="checkbox" id="fAllEps" checked="">📺 Usar esta capa em todos os episódios da série</label>
+      <div class="fld" style="max-width:160px;margin-left:auto"><button class="btn" id="addBtn" onclick="salvarItem()">Adicionar</button></div>
+    </div>
+    <div class="preview" id="capaPreview" style="display:none"><img id="capaImg" src="" alt=""><span id="capaStatus" style="font-size:12px;color:var(--muted)">Prévia</span></div>
+    <div class="hint" id="editHint" style="display:none">Editando — <a href="#" onclick="cancelarEdicao();return false">cancelar</a></div>
+    <div class="hint" id="addHint">Escolha o <b>Dia</b> pra colocar quantos filmes/episódios quiser no mesmo dia. Deixe como está pra ir pro fim da fila, ou marque <b>⚡ Já adiantado</b> pra cair em hoje. Séries: um episódio por card.</div>
+  </div>
+
+  <!-- Ajustes -->
+  <div class="panel hidden" id="panelCfg">
+    <div class="rowf" style="gap:26px">
+      <div class="fld" style="min-width:260px"><span class="lbl">Folga — dias sem cronograma</span><div class="days" id="days"><div class="daychip">Dom</div><div class="daychip off">Seg</div><div class="daychip">Ter</div><div class="daychip">Qua</div><div class="daychip">Qui</div><div class="daychip">Sex</div><div class="daychip">Sáb</div></div></div>
+    </div>
+    <div class="rowf" style="gap:26px;margin-top:18px;align-items:flex-end">
+      <div class="fld" style="min-width:220px"><span class="lbl">🍿 Chave OMDb (capas automáticas)</span>
+        <input id="omdbKey" placeholder="cole sua chave OMDb" onchange="setOmdbKey(this.value)"></div>
+      <div class="fld" style="min-width:220px"><span class="lbl">🎬 Chave TMDB (opcional — capas HD)</span>
+        <input id="tmdbKey" placeholder="opcional" onchange="setKey(this.value)"></div>
+    </div>
+    <div class="pubbox">
+      <span class="lbl">🌐 Publicação ao vivo (pro público ver)</span>
+      <div class="rowf" style="align-items:flex-end">
+        <div class="fld" style="min-width:260px"><span class="lbl">URL do banco (Firebase)</span>
+          <input id="fbUrl" placeholder="https://seu-projeto-default-rtdb.firebaseio.com"></div>
+        <div class="fld" style="min-width:220px"><span class="lbl">Segredo do banco</span>
+          <input id="fbSecret" placeholder="cole o Database secret"></div>
+        <button class="btn" id="fbBtn" onclick="conectarPublicacao()">Conectar / Publicar</button>
+      </div>
+      <div id="pubLinkWrap" style="display: block;">
+        <div class="fld" style="margin-top:12px"><span class="lbl">Endereço do seu site (onde você hospedou)</span>
+          <input id="fbSite" placeholder="https://seunome.github.io/cronograma" onchange="setSite(this.value)"></div>
+        <span class="lbl" style="margin-top:12px">🔗 Link do público (divulgue este)</span>
+        <div class="linkfield"><input id="pubLink" readonly="" value=""><button class="btn-ghost" onclick="copiar('pubLink')">Copiar</button></div>
+        <span class="lbl" style="margin-top:12px">🔒 Seu painel (guarde este)</span>
+        <div class="linkfield"><input id="admLink" readonly="" value=""><button class="btn-ghost" onclick="copiar('admLink')">Copiar</button></div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <span class="lbl">Configuração inicial — só na primeira vez</span>
+          <button class="btn" onclick="baixarPaginaPublica()">⬇ Baixar o arquivo do site (index.html)</button>
+          <div class="hint" style="margin-top:6px">Baixe <b>uma vez</b>, suba no seu site e pronto — <b>nunca mais precisa repetir</b>. Depois disso é só editar aqui que o público vê sozinho. Seu segredo <b>não</b> vai dentro do arquivo.</div>
+        </div>
+        <div class="synced">🟢 No ar. Link público acima — <a href="#" onclick="desconectarPublicacao();return false" style="color:var(--muted)">desconectar</a></div>
+      </div>
+      <div class="synced" id="syncStatus"></div>
+      <div class="hint" style="margin-top:10px">Grátis no <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase</a> (plano Spark, sem cartão). Você preenche isso <b>uma vez só</b>; depois toda alteração vai pro ar sozinha. O segredo fica <b>só no seu navegador</b> — nunca vai pra página pública.</div>
+    </div>
+    <div class="hint">
+      Cada dia pode ter <b>vários filmes e episódios</b>. Só <b>filmes</b> podem ser adiantados (⚡): o filme vai pra hoje e os próximos filmes sobem pra fechar a lacuna. <b>Séries</b> você reposiciona arrastando ou com ◀ ▶. O que ficar <b>sem assistir num dia passado volta pro topo sozinho</b>. Folga padrão: <b style="color:var(--purple-l)">Segunda</b>.<br>
+      Capas: chave grátis do OMDb em <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a>. Títulos em inglês funcionam melhor; em português a lupa abre a busca de imagens.
+    </div>
+  </div>
+
+  <div class="weeknav">
+    <button class="wbtn" onclick="prevPage()">‹ Dias anteriores</button>
+    <button class="wbtn active" id="hojeBtn" onclick="hoje()">Hoje</button>
+    <button class="wbtn" onclick="nextPage()">Próximos dias ›</button>
+    <span class="range" id="range">20 DE JUL A 26 DE JUL</span>
+  </div>
+
+  <div class="week" id="week"></div>
+</div>
+
+<script>
+const WD=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const KEY="cronograma-v3";
+// ?admin no fim do endereço abre o painel; senão, modo público (config do topo ou ?publico=)
+const FORCA_ADMIN=new URLSearchParams(location.search).has("admin");
+const PUB_BIN=FORCA_ADMIN?null:(((window.PUBLICO_FIXO||"").trim())||new URLSearchParams(location.search).get("publico"));
+const PUBLICO=!!PUB_BIN;
+const CAMINHO="/cronograma.json"; // caminho dos dados no Firebase
+let editing=null, pageOffset=0;
+function uid(){return Math.random().toString(36).slice(2,9)}
+
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function startToday(){const d=new Date();d.setHours(0,0,0,0);return d;}
+const capName=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fmtShort=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}).replace(/\./g,"");
+const fmtDayDate=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"long"});
+const fmtDayName=d=>capName(d.toLocaleDateString("pt-BR",{weekday:"long"}));
+
+function defaultState(){
+  const off=[1];
+  const dayN=(i)=>{let d=startToday(),c=0,g=0;while(g<4000){if(!off.includes(d.getDay())){if(c===i)return iso(d);c++;}d.setDate(d.getDate()+1);g++;}return iso(startToday());};
+  const films=[
+    ["O Príncipe do Egito","Felix Soarez"],["Baghead - A Bruxa dos Mortos","Uesli"],["Demolition Man (1993)","Valderigomes"],
+    ["A Primeira Profecia","Oscamado"],["Inatividade Paranormal 2","Caiohuno1"],["Horror em Amityville (2005)","Oscamado"],
+    ["Círculo de Fogo","Oscamado"],["500 Dias com Ela","Mariele"],["Kill Bill","Mauso"],["Kill Bill 2","Mauso"],
+    ["A Longa Marcha: Caminhe ou Morra","Uesli"],["Spermageddon","Cadetenapoleone"],["Lilo e Stitch","Rgamer"],
+    ["Os Incríveis","Rgamer"],["Shrek 2","Rgamer"],
+  ];
+  const blocks=[
+    ["Peaky Blinders","4ª Temp","Crazyinlove","EP 01","EP 02"],["Peaky Blinders","4ª Temp","Crazyinlove","EP 03","EP 04"],
+    ["Peaky Blinders","4ª Temp","Crazyinlove","EP 05","EP 06"],["Peaky Blinders","5ª Temp","Crazyinlove","EP 01","EP 02"],
+    ["Peaky Blinders","5ª Temp","Crazyinlove","EP 03","EP 04"],["Peaky Blinders","5ª Temp","Crazyinlove","EP 05","EP 06"],
+    ["Peaky Blinders","6ª Temp","Crazyinlove","EP 03","EP 04"],["Peaky Blinders","6ª Temp","Crazyinlove","EP 05","EP 06"],
+    ["The Last of Us","1ª Temp","Oscamado","EP 01","EP 02"],["The Last of Us","1ª Temp","Oscamado","EP 03","EP 04"],
+    ["The Last of Us","1ª Temp","Oscamado","EP 05","EP 06"],["You","1ª Temp","Oscamado","EP 01","EP 02"],
+    ["You","1ª Temp","Oscamado","EP 03","EP 04"],["Diário de um Vampiro","1ª Temp","01ximbsssss","EP 07","EP 08"],
+    ["The Ranch","1ª Temp","Jhonboxy","EP 01","EP 02"],
+  ];
+  const items=[];
+  for(let i=0;i<films.length;i++){
+    const dt=dayN(i);
+    items.push({id:uid(),type:"filme",title:films[i][0],info:"",poster:"",sponsor:films[i][1],date:dt,boost:false,watched:false});
+    const b=blocks[i]; if(b){[b[3],b[4]].forEach(ep=>{items.push({id:uid(),type:"serie",title:b[0],info:b[1]+" • "+ep,poster:"",sponsor:b[2],date:dt,boost:false,watched:false});});}
+  }
+  return {streamName:"CINEJAPA",offDays:off,tmdbKey:"",omdbKey:"",items};
+}
+
+let state=load(), undoStack=[];
+let sync=(()=>{try{return JSON.parse(localStorage.getItem("cronograma-sync"))||{url:"",secret:""}}catch(e){return{url:"",secret:""}}})();
+function saveSync(){localStorage.setItem("cronograma-sync",JSON.stringify(sync));}
+function load(){
+  try{const v3=JSON.parse(localStorage.getItem(KEY));
+    if(v3&&Array.isArray(v3.items)){
+      if(!Array.isArray(v3.offDays))v3.offDays=[1];
+      if(v3.tmdbKey===undefined)v3.tmdbKey="";
+      if(v3.omdbKey===undefined)v3.omdbKey="";
+      return v3;
+    }
+  }catch(e){}
+  // migração do modelo antigo (mantém chaves e nome)
+  const base=defaultState();
+  try{const old=JSON.parse(localStorage.getItem("cronograma-v2"));
+    if(old){if(old.omdbKey)base.omdbKey=old.omdbKey;if(old.tmdbKey)base.tmdbKey=old.tmdbKey;if(old.streamName)base.streamName=old.streamName;if(Array.isArray(old.offDays))base.offDays=old.offDays;}
+  }catch(e){}
+  return base;
+}
+function save(){
+  if(PUBLICO){render();return;}
+  const prev=localStorage.getItem(KEY);
+  if(prev){undoStack.push(prev);if(undoStack.length>60)undoStack.shift();}
+  localStorage.setItem(KEY,JSON.stringify(state));render();
+  sincronizar();
+}
+/* ===== publicação ao vivo (Firebase Realtime Database) ===== */
+function syncPayload(){return {streamName:state.streamName,offDays:state.offDays,items:state.items};}
+function marcaSync(txt,cor){const el=document.getElementById("syncStatus");if(el){el.textContent=txt;el.style.color=cor||"var(--muted)";}}
+const limpaUrl=u=>(u||"").trim().replace(/\/+$/,"");
+async function sincronizar(){
+  if(PUBLICO||!sync.url||!sync.secret)return;
+  marcaSync("enviando…","var(--muted)");
+  try{
+    const r=await fetch(`${sync.url}${CAMINHO}?auth=${encodeURIComponent(sync.secret)}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(syncPayload())});
+    marcaSync(r.ok?"✓ publicado ao vivo":"⚠️ falha ao publicar (HTTP "+r.status+")", r.ok?"var(--green)":"#f5a5a5");
+  }catch(e){marcaSync("⚠️ sem conexão","#f5a5a5");}
+}
+async function conectarPublicacao(){
+  const url=limpaUrl(document.getElementById("fbUrl").value);
+  const secret=document.getElementById("fbSecret").value.trim();
+  if(!url||!secret){alert("Preencha a URL do banco e o segredo do Firebase.");return;}
+  if(!/^https:\/\//i.test(url)){alert("A URL do banco deve começar com https://");return;}
+  const btn=document.getElementById("fbBtn"); if(btn){btn.textContent="conectando…";btn.disabled=true;}
+  try{
+    const r=await fetch(`${url}${CAMINHO}?auth=${encodeURIComponent(secret)}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(syncPayload())});
+    if(!r.ok){
+      const t=await r.text();
+      alert("Não consegui publicar (HTTP "+r.status+").\n"+t.slice(0,200)+"\n\nConfira a URL do banco e o segredo.");
+      return;
+    }
+    sync.url=url; sync.secret=secret; saveSync(); render();
+    alert("✅ Conectado! Seus dados já estão no ar.\nAgora copie o link público em Ajustes e hospede o arquivo.");
+  }catch(e){alert("Erro de conexão: "+e+"\n(Confira se a URL do banco está certa.)");}
+  finally{if(btn){btn.textContent="Conectar / Publicar";btn.disabled=false;}}
+}
+function desconectarPublicacao(){
+  if(!confirm("Desconectar a publicação? A página pública para de receber atualizações."))return;
+  sync={url:"",secret:""}; saveSync(); render();
+}
+function setSite(v){ sync.site=limpaUrl(v); saveSync(); render(); }
+/* ===== entrada do admin (o segredo do Firebase é a senha) ===== */
+function abrirGate(){
+  // no site publicado a URL do banco já vem embutida: você só digita o segredo
+  const fixa=(window.PUBLICO_FIXO||"").trim();
+  const campo=document.getElementById("gateUrl");
+  if(fixa&&!campo.value){campo.value=fixa;}
+  document.getElementById("gate").classList.remove("hidden");
+  setTimeout(()=>{document.getElementById(campo.value?"gateSecret":"gateUrl").focus();},100);
+}
+function fecharGate(){document.getElementById("gate").classList.add("hidden");}
+function usarOffline(){fecharGate();marcaSync("modo offline (só neste aparelho)","var(--muted)");}
+async function puxarDoBanco(){
+  if(!sync.url)return false;
+  try{
+    const r=await fetch(`${sync.url}${CAMINHO}`);
+    if(r.ok){const d=await r.json(); if(d&&Array.isArray(d.items)){aplicaPayload(d);return true;}}
+  }catch(e){}
+  return false;
+}
+async function entrar(){
+  const url=limpaUrl(document.getElementById("gateUrl").value);
+  const secret=document.getElementById("gateSecret").value.trim();
+  if(!url||!secret){alert("Preencha a URL do banco e o segredo.");return;}
+  if(!/^https:\/\//i.test(url)){alert("A URL do banco deve começar com https://");return;}
+  const btn=document.getElementById("gateBtn"); btn.textContent="entrando…"; btn.disabled=true;
+  const antes={url:sync.url,secret:sync.secret};
+  sync.url=url; sync.secret=secret;
+  try{
+    await puxarDoBanco();  // 1) traz o que já existe (não perde nada de outro aparelho)
+    // 2) grava de volta: valida o segredo sem apagar dados
+    const r=await fetch(`${url}${CAMINHO}?auth=${encodeURIComponent(secret)}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(syncPayload())});
+    if(!r.ok){
+      sync.url=antes.url; sync.secret=antes.secret;
+      const t=await r.text();
+      alert("Não consegui entrar (HTTP "+r.status+").\n"+t.slice(0,180)+"\n\nConfira a URL do banco e o segredo.");
+      return;
+    }
+    saveSync(); localStorage.setItem(KEY,JSON.stringify(state));
+    fecharGate(); rolloverAtrasados(); render();
+    marcaSync("✓ conectado","var(--green)");
+  }catch(e){ sync.url=antes.url; sync.secret=antes.secret; alert("Erro de conexão: "+e); }
+  finally{ btn.textContent="Entrar"; btn.disabled=false; }
+}
+function sair(){
+  if(!confirm("Sair? O segredo é apagado deste aparelho (o cronograma continua salvo online)."))return;
+  sync={url:"",secret:"",site:sync.site||""}; saveSync();
+  document.getElementById("gateUrl").value=""; document.getElementById("gateSecret").value="";
+  abrirGate(); render();
+}
+// gera a cópia pública (só leitura), com a URL do banco embutida e SEM o segredo
+function baixarPaginaPublica(){
+  if(!sync.url){alert("Conecte ao Firebase primeiro (URL do banco + segredo).");return;}
+  const week=document.getElementById("week"), backup=week.innerHTML;
+  const pa=document.getElementById("panelAdd"), pc=document.getElementById("panelCfg");
+  const paC=pa.className, pcC=pc.className;
+  // limpa conteúdo dinâmico e campos sensíveis antes de capturar
+  week.innerHTML=""; pa.className="panel hidden"; pc.className="panel hidden";
+  ["fbSecret","fbUrl","fbSite","omdbKey","tmdbKey","fTitle","fSeason","fSponsor","fPoster"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  let html="<!doctype html>\n"+document.documentElement.outerHTML;
+  // restaura a tela do admin
+  week.innerHTML=backup; pa.className=paC; pc.className=pcC; render();
+  // trava a cópia em modo público
+  html=html.replace(/window\.PUBLICO_FIXO\s*=\s*"[^"]*";/, 'window.PUBLICO_FIXO = "'+sync.url+'";');
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
+  a.download="index.html"; a.click();
+  marcaSync("página pública gerada ✓","var(--green)");
+}
+function linkPublico(){
+  const site=limpaUrl(sync.site||"");
+  if(site) return site+"/";
+  return sync.url?("index.html  (suba no site e cole o endereço acima)"):"";
+}
+function linkAdmin(){
+  const site=limpaUrl(sync.site||"");
+  return site?(site+"/?admin"):"index.html?admin";
+}
+function copiar(id){
+  const l=document.getElementById(id); if(!l)return;
+  l.select(); try{document.execCommand("copy");}catch(e){}
+  navigator.clipboard&&navigator.clipboard.writeText(l.value).catch(()=>{});
+  marcaSync("link copiado ✓","var(--green)");
+}
+function copiarLink(){
+  const l=document.getElementById("pubLink"); if(!l)return;
+  l.select(); try{document.execCommand("copy");}catch(e){}
+  navigator.clipboard&&navigator.clipboard.writeText(l.value).catch(()=>{});
+  marcaSync("link copiado ✓","var(--green)");
+}
+/* modo público: lê do bin e atualiza sozinho */
+function aplicaPayload(rec){
+  const d=(rec&&rec.record)?rec.record:rec;
+  if(d&&Array.isArray(d.items)){ state.streamName=d.streamName||"Minha Stream"; state.offDays=Array.isArray(d.offDays)?d.offDays:[1]; state.items=d.items; }
+}
+async function puxaPublico(){
+  try{ const r=await fetch(`${limpaUrl(PUB_BIN)}${CAMINHO}`); if(r.ok){ aplicaPayload(await r.json()); rolloverAtrasados(); render(); } }catch(e){}
+}
+async function carregarPublico(){
+  await puxaPublico(); render();
+  // atualiza a cada 2 min, só com a aba visível (economiza requisições)
+  setInterval(()=>{ if(document.visibilityState==="visible") puxaPublico(); }, 120000);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") puxaPublico(); });
+}
+function desfazer(){if(!undoStack.length)return;state=JSON.parse(undoStack.pop());localStorage.setItem(KEY,JSON.stringify(state));render();}
+
+/* helpers de data */
+function isFolga(d){return (state.offDays||[]).includes(d.getDay());}
+function frontDate(){let d=startToday(),g=0;while(g<400){if(!isFolga(d))return iso(d);d.setDate(d.getDate()+1);g++;}return iso(startToday());}
+function stepStreamDay(dateISO,dir){let d=new Date(dateISO+"T00:00:00"),g=0;do{d.setDate(d.getDate()+dir);g++;}while(isFolga(d)&&g<60);return iso(d);}
+function nextFreeDate(){if(!state.items.length)return frontDate();let mx=state.items[0].date;state.items.forEach(it=>{if(it.date>mx)mx=it.date;});return stepStreamDay(mx,1);}
+function byId(id){return state.items.find(x=>x.id===id)||null;}
+function itemsOn(key){return state.items.filter(x=>x.date===key);}
+function _placeAtDate(it,date){
+  const arr=state.items,i=arr.indexOf(it);if(i>=0)arr.splice(i,1);
+  it.date=date;let at=arr.length;
+  for(let k=arr.length-1;k>=0;k--){if(arr[k].date===date){at=k+1;break;}}
+  arr.splice(at,0,it);
+}
+
+/* ações */
+function tipoMudou(){
+  const serie=document.getElementById("fType").value==="serie";
+  document.getElementById("wrapSeason").style.display=serie?"flex":"none";
+  document.getElementById("wrapBoost").style.display=serie?"none":"flex";
+  document.getElementById("wrapAllEps").style.display=serie?"flex":"none";
+  document.getElementById("lblTitle").textContent=serie?"Nome da série":"Título do filme";
+}
+function salvarItem(){
+  const type=document.getElementById("fType").value;
+  const title=document.getElementById("fTitle").value.trim();
+  if(!title){document.getElementById("fTitle").focus();return}
+  const info=document.getElementById("fSeason").value.trim();
+  const poster=document.getElementById("fPoster").value.trim();
+  const sponsor=document.getElementById("fSponsor").value.trim();
+  let date=document.getElementById("fDate").value||nextFreeDate();
+  const adiantado=(type==="filme")&&document.getElementById("fBoost").checked;
+  if(adiantado)date=frontDate();
+  if(editing){
+    const it=byId(editing.id);
+    if(it){it.title=title;it.poster=poster;it.sponsor=sponsor;it.info=(type==="serie")?info:"";it.type=type;
+      if(type!=="filme")it.boost=false; _placeAtDate(it,date);}
+    cancelarEdicao();
+  }else{
+    const it={id:uid(),type,title,info:(type==="serie")?info:"",poster,sponsor,date,boost:adiantado,watched:false};
+    _placeAtDate(it,date);
+  }
+  if(type==="serie"&&poster&&document.getElementById("fAllEps").checked){
+    state.items.forEach(x=>{if(x.type==="serie"&&x.title===title)x.poster=poster;});
+  }
+  resetForm(); save();
+}
+function resetForm(){["fTitle","fSeason","fSponsor","fPoster"].forEach(i=>document.getElementById(i).value="");document.getElementById("fBoost").checked=false;document.getElementById("fAllEps").checked=true;document.getElementById("fDate").value=nextFreeDate();previewCapa();}
+function editar(id){
+  const it=byId(id); if(!it)return;
+  document.getElementById("panelAdd").classList.remove("hidden");document.getElementById("panelCfg").classList.add("hidden");
+  document.getElementById("tabAdd").classList.add("active");document.getElementById("tabCfg").classList.remove("active");
+  editing={id};
+  document.getElementById("fType").value=it.type;tipoMudou();
+  document.getElementById("fTitle").value=it.title;
+  document.getElementById("fSeason").value=it.info||"";
+  document.getElementById("fSponsor").value=it.sponsor||"";
+  document.getElementById("fPoster").value=it.poster||"";
+  document.getElementById("fDate").value=it.date;
+  previewCapa();
+  document.getElementById("addBtn").textContent="Salvar";
+  document.getElementById("formTitle").textContent="Editar item";
+  document.getElementById("editHint").style.display="block";document.getElementById("addHint").style.display="none";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function cancelarEdicao(){editing=null;resetForm();document.getElementById("addBtn").textContent="Adicionar";document.getElementById("formTitle").textContent="Novo item";document.getElementById("editHint").style.display="none";document.getElementById("addHint").style.display="block";}
+function adiantar(id){
+  const it=byId(id); if(!it||it.type!=="filme")return;   // só filmes podem ser adiantados
+  const D=it.date, hoje=frontDate();
+  it.boost=true;
+  if(D>hoje){
+    // puxa os PRÓXIMOS DO MESMO TIPO pra preencher a lacuna que este deixou
+    const after=state.items.filter(x=>x.type===it.type&&x!==it&&x.date>D).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    const slots=[D,...after.slice(0,-1).map(f=>f.date)];
+    after.forEach((f,i)=>{f.date=slots[i];});
+  }
+  _placeAtDate(it,hoje);
+  pageOffset=0; save();
+}
+// dias de stream consecutivos a partir de uma data (pula folgas)
+function streamDaySeqFrom(startISO,n){const res=[];let d=new Date(startISO+"T00:00:00"),g=0;while(res.length<n&&g<9000){if(!isFolga(d))res.push(iso(d));d.setDate(d.getDate()+1);g++;}return res;}
+// atrasou? empurra o cronograma não-assistido inteiro pra frente, começando de hoje,
+// mantendo o espaçamento (não amontoa). Assistidos ficam no passado.
+function rolloverAtrasados(){
+  const hojeISO=iso(startToday());
+  const naoAssistidos=state.items.filter(x=>!x.watched);
+  if(!naoAssistidos.length)return false;
+  const datas=[...new Set(naoAssistidos.map(x=>x.date))].sort();
+  if(datas[0]>=hojeISO)return false;                 // nada atrasado -> não mexe
+  const oldSeq=streamDaySeqFrom(datas[0],2000);
+  const idxOf={}; oldSeq.forEach((d,i)=>{ if(idxOf[d]===undefined)idxOf[d]=i; });
+  const maxIdx=Math.max(...datas.map(d=>idxOf[d]!==undefined?idxOf[d]:0));
+  const newSeq=streamDaySeqFrom(hojeISO,maxIdx+2);
+  const map={}; datas.forEach(d=>{ const i=idxOf[d]; map[d]=(i!==undefined?newSeq[i]:d); });
+  naoAssistidos.forEach(it=>{ if(map[it.date])it.date=map[it.date]; });
+  return true;
+}
+function tirarBoost(id){const it=byId(id);if(it){it.boost=false;save();}}
+function toggleWatched(id){const it=byId(id);if(it){it.watched=!it.watched;save();}}
+function shiftDia(id,dir){const it=byId(id);if(!it)return;_placeAtDate(it,stepStreamDay(it.date,dir));save();}
+function remover(id){const it=byId(id);if(it&&confirm("Remover \""+it.title+"\"?")){state.items.splice(state.items.indexOf(it),1);save();}}
+function mover(id,dir){
+  const it=byId(id);if(!it)return;
+  const sub=state.items.map((x,idx)=>({x,idx})).filter(o=>o.x.date===it.date&&o.x.type===it.type);
+  const pos=sub.findIndex(o=>o.x.id===id),np=pos+dir;
+  if(np<0||np>=sub.length)return;
+  const a=sub[pos].idx,b=sub[np].idx,arr=state.items;
+  [arr[a],arr[b]]=[arr[b],arr[a]];save();
+}
+
+function setKey(v){state.tmdbKey=v.trim();save()}
+function setOmdbKey(v){state.omdbKey=v.trim();save()}
+function toggleOff(d){state.offDays=state.offDays.includes(d)?state.offDays.filter(x=>x!==d):[...state.offDays,d].sort();save();}
+
+function prevPage(){pageOffset--;render()}
+function nextPage(){pageOffset++;render()}
+function hoje(){pageOffset=0;render()}
+
+function togglePanel(which){
+  const p=document.getElementById(which==="add"?"panelAdd":"panelCfg");
+  const open=!p.classList.contains("hidden");
+  document.getElementById("panelAdd").classList.add("hidden");document.getElementById("panelCfg").classList.add("hidden");
+  document.getElementById("tabAdd").classList.remove("active");document.getElementById("tabCfg").classList.remove("active");
+  if(!open){p.classList.remove("hidden");document.getElementById(which==="add"?"tabAdd":"tabCfg").classList.add("active");if(which==="add"&&!editing)resetForm();}
+}
+function addNoDia(dateISO){
+  cancelarEdicao();
+  document.getElementById("panelAdd").classList.remove("hidden");document.getElementById("panelCfg").classList.add("hidden");
+  document.getElementById("tabAdd").classList.add("active");
+  document.getElementById("fDate").value=dateISO;
+  document.getElementById("fTitle").focus();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* arrastar */
+let dragId=null;
+function dragStart(e,id){if(PUBLICO){e.preventDefault();return;}dragId=id;e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";e.currentTarget.classList.add("dragging");}
+function dragEnd(e){e.currentTarget.classList.remove("dragging");document.querySelectorAll(".day.dragover").forEach(d=>d.classList.remove("dragover"));}
+function allowDrop(e,el){e.preventDefault();e.dataTransfer.dropEffect="move";el.classList.add("dragover");}
+function dragLeave(el){el.classList.remove("dragover");}
+function dropDia(e,dateISO,el){
+  e.preventDefault();el.classList.remove("dragover");
+  const id=e.dataTransfer.getData("text/plain")||dragId;if(!id)return;
+  const d=new Date(dateISO+"T00:00:00");
+  if(isFolga(d)){alert("Não dá pra soltar num dia de folga.");return;}
+  const it=byId(id);if(it){_placeAtDate(it,dateISO);save();}
+}
+function allowDropItem(e){e.preventDefault();e.stopPropagation();}
+function dropItem(e,targetId){
+  e.preventDefault();e.stopPropagation();
+  document.querySelectorAll(".day.dragover").forEach(d=>d.classList.remove("dragover"));
+  const id=(e.dataTransfer&&e.dataTransfer.getData("text/plain"))||dragId;
+  if(!id||id===targetId)return;
+  const dragged=byId(id),target=byId(targetId);if(!dragged||!target)return;
+  const arr=state.items;arr.splice(arr.indexOf(dragged),1);
+  dragged.date=target.date;
+  arr.splice(arr.indexOf(target),0,dragged);save();
+}
+
+/* capas */
+function previewCapa(){
+  const v=document.getElementById("fPoster").value.trim(),w=document.getElementById("capaPreview"),img=document.getElementById("capaImg"),st=document.getElementById("capaStatus");
+  if(!v){w.style.display="none";return;}
+  w.style.display="flex";st.textContent="carregando…";st.style.color="var(--muted)";
+  img.onload=()=>{st.textContent="✓ capa ok";st.style.color="var(--green)";};
+  img.onerror=()=>{st.textContent="⚠️ esse link não é uma imagem direta — tente outro (ou 'Copiar endereço da imagem')";st.style.color="#f5a5a5";};
+  img.src=v;
+}
+function setPoster(url){document.getElementById("fPoster").value=url;previewCapa();}
+function abrirBuscaImagens(title,isSerie,motivo){const q=encodeURIComponent(title+(isSerie?" série capa poster":" filme capa poster"));window.open("https://www.google.com/search?tbm=isch&q="+q,"_blank");alert((motivo?motivo+"\n\n":"")+'Abri a busca de imagens de "'+title+'".\nClique com o botão direito na capa → "Copiar endereço da imagem" → cole aqui no campo Capa.');}
+async function capaDe(title,isSerie){
+  const tmdb=(state.tmdbKey||"").trim(),omdb=(state.omdbKey||"").trim();
+  try{if(tmdb){const kind=isSerie?"tv":"movie";const r=await fetch(`https://api.themoviedb.org/3/search/${kind}?api_key=${encodeURIComponent(tmdb)}&language=pt-BR&query=${encodeURIComponent(title)}`);if(r.ok){const j=await r.json();const hit=(j.results||[]).find(x=>x.poster_path);if(hit)return "https://image.tmdb.org/t/p/w500"+hit.poster_path;}}}catch(e){}
+  try{if(omdb){const type=isSerie?"series":"movie";const r=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(omdb)}&t=${encodeURIComponent(title)}&type=${type}`);const j=await r.json();if(j&&j.Poster&&j.Poster!=="N/A")return j.Poster;const r2=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(omdb)}&s=${encodeURIComponent(title)}&type=${type}`);const j2=await r2.json();const h=(j2.Search||[]).find(x=>x.Poster&&x.Poster!=="N/A");if(h)return h.Poster;}}catch(e){}
+  return null;
+}
+async function buscarCapa(){
+  const title=document.getElementById("fTitle").value.trim();
+  if(!title){document.getElementById("fTitle").focus();return}
+  const isSerie=document.getElementById("fType").value==="serie";
+  if(!(state.omdbKey||"").trim()&&!(state.tmdbKey||"").trim()){abrirBuscaImagens(title,isSerie,"Sem chave configurada.");return;}
+  const btn=event&&event.target;if(btn)btn.textContent="…";
+  try{const url=await capaDe(title,isSerie);if(url){setPoster(url);return;}abrirBuscaImagens(title,isSerie,'Não achei "'+title+'" na base (títulos em inglês costumam achar).');}
+  catch(e){alert("Não consegui buscar a capa. Colar o link na mão sempre funciona.");}
+  finally{if(btn)btn.textContent="🔍";}
+}
+async function buscarCapasTodas(){
+  if(!(state.omdbKey||"").trim()&&!(state.tmdbKey||"").trim()){alert("Configure sua chave OMDb em ⚙ Ajustes primeiro.");togglePanel("cfg");return;}
+  const filmes=state.items.filter(x=>x.type==="filme"&&!x.poster);
+  const seriesTitulos=[...new Set(state.items.filter(x=>x.type==="serie"&&!x.poster).map(x=>x.title))];
+  const total=filmes.length+seriesTitulos.length;
+  if(!total){alert("Todos os itens já têm capa. 🎬");return;}
+  if(!confirm("Buscar capa automática?\n• Filmes sem capa: "+filmes.length+"\n• Séries sem capa: "+seriesTitulos.length+" (uma busca por série, aplicada a todos os episódios)\n\nTítulos em inglês funcionam melhor."))return;
+  const btn=document.getElementById("capasBtn");
+  undoStack.push(localStorage.getItem(KEY)||JSON.stringify(state));
+  let done=0, ok=0;
+  for(const it of filmes){
+    done++; if(btn)btn.textContent="🖼️ "+done+"/"+total;
+    const url=await capaDe(it.title,false); if(url){it.poster=url;ok++;}
+  }
+  for(const titulo of seriesTitulos){
+    done++; if(btn)btn.textContent="🖼️ "+done+"/"+total;
+    let url=(state.items.find(x=>x.type==="serie"&&x.title===titulo&&x.poster)||{}).poster;
+    if(!url) url=await capaDe(titulo,true);
+    if(url){state.items.forEach(x=>{if(x.type==="serie"&&x.title===titulo&&!x.poster)x.poster=url;});ok++;}
+  }
+  localStorage.setItem(KEY,JSON.stringify(state));render();
+  if(btn)btn.textContent="🖼️ Buscar capas";
+  alert("Buscas com capa encontrada: "+ok+" de "+total+".\n"+((total-ok>0)?"As que faltaram costumam ser títulos em português — edite e busque em inglês, ou cole o link.":"🎉 tudo com capa!"));
+}
+
+/* backup */
+function exportar(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));a.download="cronograma-stream.json";a.click();}
+function importar(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(Array.isArray(d.items)){state=d;save();}else alert("Arquivo não reconhecido.");}catch(err){alert("Arquivo inválido")}};r.readAsText(f);e.target.value="";}
+
+/* html */
+const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const escA=s=>(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/'/g,"&#39;");
+function poster(it){const e=it.type==="serie"?"📺":"🎬";return it.poster?`<img class="poster" src="${escA(it.poster)}" alt="" onerror="this.outerHTML='<div class=\\'fb\\'>${e}</div>'">`:`<div class="fb">${e}</div>`;}
+function itemHtml(it){
+  const canAd=it.type==="filme"&&!it.watched&&it.date>frontDate();
+  const acts=[
+    canAd?`<button class="adiantar" onclick="adiantar('${it.id}')" title="Adiantar pra hoje">⚡ Adiantar</button>`:"",
+    it.boost?`<button onclick="tirarBoost('${it.id}')" title="tirar destaque">★</button>`:"",
+    `<button onclick="toggleWatched('${it.id}')" title="${it.watched?"desmarcar":"marcar assistido"}">${it.watched?"↩":"✓"}</button>`,
+    `<button onclick="mover('${it.id}',-1)" title="subir na ordem do dia">▲</button>`,
+    `<button onclick="mover('${it.id}',1)" title="descer na ordem do dia">▼</button>`,
+    `<button onclick="shiftDia('${it.id}',-1)" title="mover pro dia anterior">◀</button>`,
+    `<button onclick="shiftDia('${it.id}',1)" title="mover pro próximo dia">▶</button>`,
+    `<button onclick="editar('${it.id}')" title="editar">✎</button>`,
+    `<button onclick="remover('${it.id}')" title="remover">✕</button>`,
+  ].join("");
+  return `<div class="item ${it.watched?"watched":""} ${it.boost?"boost":""}" draggable="true" ondragstart="dragStart(event,'${it.id}')" ondragend="dragEnd(event)" ondragover="allowDropItem(event)" ondrop="dropItem(event,'${it.id}')">
+    ${poster(it)}
+    <div class="info">
+      <div class="t">${esc(it.title)}</div>
+      <div class="badges">
+        ${it.watched?`<span class="tag-vst">✓ Visto</span>`:""}
+        ${it.boost&&!it.watched?`<span class="tag-boost">⚡ Adiantado</span>`:""}
+        ${it.info?`<span class="tag-temp">${esc(it.info)}</span>`:""}
+      </div>
+      ${it.sponsor?`<div class="m">Patrocínio: <b>${esc(it.sponsor)}</b></div>`:""}
+      <div class="acts">${acts}</div>
+    </div>
+  </div>`;
+}
+
+function render(){
+  document.getElementById("streamName").textContent=state.streamName;
+  document.getElementById("tmdbKey").value=state.tmdbKey||"";
+  document.getElementById("omdbKey").value=state.omdbKey||"";
+  document.getElementById("undoBtn").disabled=undoStack.length===0;
+  if(!PUBLICO){
+    document.getElementById("fbUrl").value=sync.url||"";
+    document.getElementById("fbSecret").value=sync.secret||"";
+    const wrap=document.getElementById("pubLinkWrap");
+    if(sync.url){wrap.style.display="block";document.getElementById("fbSite").value=sync.site||"";document.getElementById("pubLink").value=linkPublico();document.getElementById("admLink").value=linkAdmin();}
+    else wrap.style.display="none";
+    document.getElementById("sairBtn").style.display=sync.url?"inline-block":"none";
+  }
+
+  const daysEl=document.getElementById("days");daysEl.innerHTML="";
+  WD.forEach((w,i)=>{const el=document.createElement("div");el.className="daychip"+(state.offDays.includes(i)?" off":"");el.textContent=w;el.onclick=()=>toggleOff(i);daysEl.appendChild(el);});
+  document.getElementById("hojeBtn").classList.toggle("active",pageOffset===0);
+
+  const today=startToday();
+  const start=new Date(today);start.setDate(today.getDate()+pageOffset*7);
+  const end=new Date(start);end.setDate(start.getDate()+6);
+  document.getElementById("range").textContent=(fmtShort(start)+" a "+fmtShort(end)).toUpperCase();
+
+  let html="";
+  for(let k=0;k<7;k++){
+    const date=new Date(start);date.setDate(start.getDate()+k);
+    const key=iso(date),isToday=key===iso(today),folga=isFolga(date),isPast=date<today;
+    let inner="";
+    if(folga){
+      inner=`<div class="rest"><div class="z">💤</div><b>Dia de Descanso</b><span>Sem lives planejadas.</span></div>`;
+    }else{
+      const dayItems=itemsOn(key);
+      const films=dayItems.filter(x=>x.type==="filme"), series=dayItems.filter(x=>x.type==="serie");
+      if(!films.length&&!series.length){
+        inner=`<button class="addday" onclick="addNoDia('${key}')">＋ nada programado — adicionar</button>`;
+      }else{
+        if(films.length)inner+=`<div><div class="slot-label">🎬 Filmes</div><div class="stack">${films.map(itemHtml).join("")}</div></div>`;
+        if(series.length)inner+=`<div><div class="slot-label s">📺 Séries</div><div class="stack">${series.map(itemHtml).join("")}</div></div>`;
+      }
+    }
+    html+=`<div class="day ${isToday?"today":""} ${isPast?"past":""}" ondragover="allowDrop(event,this)" ondragleave="dragLeave(this)" ondrop="dropDia(event,'${key}',this)">
+      <div class="day-h"><div><div class="day-name">${fmtDayName(date)}</div><div class="day-date">${fmtDayDate(date)}</div></div>${isToday?`<span class="today-badge">Hoje</span>`:""}</div>
+      ${inner}
+    </div>`;
+  }
+  document.getElementById("week").innerHTML=html;
+}
+
+const nameEl=document.getElementById("streamName");
+nameEl.addEventListener("blur",e=>{state.streamName=e.target.textContent.trim()||"Minha Stream";save();});
+nameEl.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
+document.getElementById("fTitle").addEventListener("keydown",e=>{if(e.key==="Enter")salvarItem()});
+document.addEventListener("keydown",e=>{const t=e.target.tagName,ed=e.target.isContentEditable;if((e.ctrlKey||e.metaKey)&&(e.key==="z"||e.key==="Z")&&t!=="INPUT"&&t!=="TEXTAREA"&&!ed){e.preventDefault();desfazer();}});
+
+document.body.classList.toggle("publico",PUBLICO);
+async function iniciarAdmin(){
+  tipoMudou();
+  if(sync.url&&sync.secret){
+    await puxarDoBanco();                    // fonte da verdade = Firebase (funciona em qualquer aparelho)
+    if(rolloverAtrasados())sincronizar();
+    localStorage.setItem(KEY,JSON.stringify(state));
+    fecharGate();
+  }else{
+    if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(state));
+    rolloverAtrasados();
+    abrirGate();
+  }
+  document.getElementById("fDate").value=nextFreeDate();
+  render();
+}
+if(PUBLICO){
+  document.getElementById("streamName").contentEditable="false";
+  carregarPublico();
+}else{
+  iniciarAdmin();
+}
+</script>
+</body></html>
